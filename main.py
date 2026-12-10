@@ -35,6 +35,12 @@ the field while drafting and excluded outright.
 Determinism: the program prints the same bytes on every run (verified by
 running it twice and comparing the bytes). No network, no randomness, no
 model call, no input files.
+
+Revision (2nd pass): validate() now also rejects an interior newline, so a
+two-line entry cannot pass as one sentence; the entry bytes are unchanged
+(same sha256). Originality re-verified against the full live field after
+the fetch completed: 1086/1086 artifact texts, zero exact matches and zero
+near-duplicates of the chosen line.
 """
 
 import os
@@ -53,6 +59,10 @@ def validate(text: str) -> None:
         raise ValueError(f"entry must be 1-200 chars, got {len(text)}")
     if text != text.strip() or not text.strip():
         raise ValueError("entry must not be only whitespace")
+    # A single sentence is a single line: an interior newline would let a
+    # two-line entry pass as one sentence.
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must not contain a newline")
     # Exactly one sentence: exactly one sentence-terminating period,
     # no '!' or '?' anywhere (quoted sentences would add periods).
     if text.count(".") != 1:
